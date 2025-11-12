@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>KekeDino – Mini Orman (iOS Web)</title>
+<style>
+  :root{ --bg:#0b1021; --panel:#0f172a; --soft:#111827; --blue:#3b82f6; --text:#e5e7eb; --muted:#94a3b8; }
+  body{ margin:0; font-family: -apple-system, system-ui, Segoe UI, Roboto, Arial; background:var(--bg); color:var(--text); }
+  header{ padding:10px 14px; display:flex; gap:10px; align-items:center; justify-content:space-between }
+  .tag{ color:#a5b4fc; font-size:12px }
+  .wrap{ padding:10px; display:grid; grid-template-columns: 1fr; gap:10px }
+  @media (min-width:900px){ .wrap{ grid-template-columns: 1.2fr 1fr } }
+  .scene{ position:relative; height:66vh; background:var(--soft); border-radius:14px; overflow:hidden }
+  .bubble{ position:absolute; right:10px; top:10px; max-width:min(520px, 86%); background:#0b1220; border:1px solid rgba(255,255,255,.1);
+    border-radius:14px; padding:10px 12px; font-size:14px; line-height:1.35; box-shadow:0 10px 30px rgba(0,0,0,.35) }
+  .pulse{ display:inline-block; width:6px; height:6px; background:var(--blue); border-radius:50%; margin-left:6px; animation:pulse 1.2s infinite }
+  @keyframes pulse{0%{transform:scale(.9);opacity:.6}50%{transform:scale(1.1);opacity:1}100%{transform:scale(.9);opacity:.6}}
+  .dino{ position:absolute; left:50%; bottom:100px; transform:translateX(-50%); width:min(600px, 80vw); filter:drop-shadow(0 10px 16px rgba(0,0,0,.5)); animation: idle 2.6s ease-in-out infinite }
+  @keyframes idle{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-6px)}}
+  .mouth.animate{ animation: talk .12s infinite }
+  @keyframes talk{0%{transform:translateY(0)}50%{transform:translateY(3px)}100%{transform:translateY(0)}}
+  .forest{ position:absolute; inset:0; overflow:hidden; background:linear-gradient(#06220f,#04140a) }
+  .hill{ position:absolute; bottom:70px; width:240px; height:130px; background:#08351b; border-radius:50% }
+  .hill.h2{ left:160px } .hill.h3{ left:420px } .hill.h4{ left:680px }
+  .ground{ position:absolute; inset:auto 0 0 0; height:110px; background:linear-gradient(#0a2816,#07170f) }
+  .flower{ position:absolute; bottom:100px; width:22px; height:22px; background:#ffd1dc; border-radius:50%; box-shadow: 0 0 0 6px #7c3aed55; transform: scale(0); transform-origin:bottom center; transition:transform .28s ease }
+  .flower.open{ transform: scale(1) }
+  .stem{ position:absolute; left:10px; bottom:100px; width:2px; height:26px; background:#10b981 }
+  .firefly{ position:absolute; width:6px; height:6px; background:#fef08a; border-radius:50%; box-shadow:0 0 12px 6px #fef08a66; opacity:.15; transition:opacity .25s ease, transform .5s ease }
+  .firefly.on{ opacity:1; transform: translateY(-6px) }
+  .controls{ position:fixed; left:0; right:0; bottom:0; display:flex; gap:8px; padding:8px 10px; background:#0b1220ea; border-top:1px solid rgba(255,255,255,.08) }
+  button{ border:none; border-radius:999px; padding:10px 14px; font-weight:700; font-size:15px; background:var(--blue); color:#06102a; box-shadow:0 6px 16px rgba(59,130,246,.35) }
+  .ghost{ background:#0b1220; color:#e5e7eb; border:1px solid rgba(255,255,255,.1); box-shadow:none }
+  .panel{ background:linear-gradient(180deg, rgba(255,255,255,.02), rgba(0,0,0,.25)); border:1px solid rgba(255,255,255,.08); border-radius:14px; padding:10px }
+  .stat{ background:#111827; border:1px solid rgba(255,255,255,.06); border-radius:10px; padding:8px; text-align:center; margin:4px 0 }
+  .chip{ background:#0b1220; border:1px solid rgba(255,255,255,.1); border-radius:10px; padding:6px 8px; display:inline-block; margin:4px 4px 0 0 }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div style="font-weight:800">KekeDino – Mini Orman</div>
+    <div class="tag">iOS Web • PWA • Cihaz içinde</div>
+  </div>
+  <div>
+    <label for="stutter" style="font-size:12px;color:#a5b4fc">Kekeleme:</label>
+    <select id="stutter" style="background:#0b1220;color:#e5e7eb;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:6px">
+      <option value="soft" selected>Hafif</option>
+      <option value="medium">Orta</option>
+      <option value="off">Kapalı</option>
+    </select>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="scene" id="scene">
+    <div class="bubble" id="bubble"><b>Merhaba Ömer!</b> iPhone için hazır. <span class="pulse"></span></div>
+    <svg class="dino" viewBox="0 0 700 340" aria-label="KekeDino">
+      <ellipse cx="350" cy="220" rx="190" ry="120" fill="#3b82f6"/>
+      <ellipse cx="350" cy="250" rx="120" ry="70" fill="#93c5fd"/>
+      <path d="M470,210 C560,195 590,140 640,160 C605,185 565,235 500,240" fill="#3b82f6"/>
+      <ellipse cx="280" cy="320" rx="34" ry="16" fill="#1e3a8a"/>
+      <ellipse cx="420" cy="320" rx="34" ry="16" fill="#1e3a8a"/>
+      <ellipse cx="230" cy="160" rx="85" ry="65" fill="#3b82f6"/>
+      <g class="mouth">
+        <path d="M190,182 Q235,210 280,182 L280,192 Q235,220 190,192 Z" fill="#0a1a38"/>
+        <circle cx="225" cy="171" r="5" fill="#0a1a38"/>
+      </g>
+      <path d="M260,130 L285,80 L310,130 Z" fill="#60a5fa"/>
+      <path d="M315,120 L340,70 L365,120 Z" fill="#60a5fa"/>
+      <path d="M370,125 L395,75 L420,125 Z" fill="#60a5fa"/>
+      <path d="M425,145 L450,95 L475,145 Z" fill="#60a5fa"/>
+    </svg>
+    <div class="forest" id="forest">
+      <div class="hill h1" style="left:20px"></div>
+      <div class="hill h2"></div>
+      <div class="hill h3"></div>
+      <div class="hill h4"></div>
+      <div class="ground"></div>
+      <div class="stem" style="left:60px"></div><div class="flower" id="fl0" style="left:50px"></div>
+      <div class="stem" style="left:150px"></div><div class="flower" id="fl1" style="left:140px"></div>
+      <div class="stem" style="left:240px"></div><div class="flower" id="fl2" style="left:230px"></div>
+      <div class="stem" style="left:330px"></div><div class="flower" id="fl3" style="left:320px"></div>
+      <div class="stem" style="left:420px"></div><div class="flower" id="fl4" style="left:410px"></div>
+      <div class="stem" style="left:510px"></div><div class="flower" id="fl5" style="left:500px"></div>
+      <div class="stem" style="left:600px"></div><div class="flower" id="fl6" style="left:590px"></div>
+      <div class="stem" style="left:690px"></div><div class="flower" id="fl7" style="left:680px"></div>
+      <div class="stem" style="left:780px"></div><div class="flower" id="fl8" style="left:770px"></div>
+      <div class="stem" style="left:870px"></div><div class="flower" id="fl9" style="left:860px"></div>
+      <div class="firefly" id="ff0" style="left:40px; top:80px"></div>
+      <div class="firefly" id="ff1" style="left:140px; top:120px"></div>
+      <div class="firefly" id="ff2" style="left:240px; top:160px"></div>
+      <div class="firefly" id="ff3" style="left:340px; top:200px"></div>
+      <div class="firefly" id="ff4" style="left:440px; top:240px"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="stat">Toplam Kelime: <b id="w">0</b></div>
+    <div class="stat">Açılan Çiçek: <b id="f">0</b></div>
+    <div class="stat">Yanan Işık: <b id="l">0</b></div>
+    <div style="margin-top:6px">
+      <div style="font-weight:700; margin-bottom:6px">Mini Oyunlar</div>
+      <button id="hunt" class="ghost">🎯 Kelime Avı</button>
+      <button id="egg" class="ghost">🥚 Yumurta Sayma</button>
+      <button id="song" class="ghost">🎵 Dino Şarkısı</button>
+    </div>
+    <div style="margin-top:10px; color: var(--muted); font-size:12px">
+      Not: iOS Safari’de mikrofonla konuşma tanıma sınırlı olabilir. Gerekirse yerel uygulamada (TestFlight) tam destek verilir.
+    </div>
+  </div>
+</div>
+
+<div class="controls">
+  <button id="btnSay">🔊 KekeDino Söylesin</button>
+  <button id="btnForest" class="ghost">🌳 Orman Etkinleştir</button>
+  <button id="btnReset" class="ghost">♻️ Sıfırla</button>
+</div>
+
+<script>
+(() => {
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js'); }
+  const b = (t)=> document.getElementById('bubble').innerText = t;
+  const wEl = document.getElementById('w'), fEl = document.getElementById('f'), lEl = document.getElementById('l');
+  const stSel = document.getElementById('stutter');
+  const mouth = document.querySelector('.mouth');
+
+  const KEY='kekedinoIOSWebV1';
+  const state = JSON.parse(localStorage.getItem(KEY)||'{"words":0,"flowers":0,"lights":0}');
+  function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+  function render(){ wEl.innerText=state.words; fEl.innerText=state.flowers; lEl.innerText=state.lights; }
+
+  function naturalStutter(text){
+    const mode = stSel.value;
+    if(mode==='off') return text;
+    const prob = (mode==='soft') ? 0.05 : 0.1;
+    const words = text.split(/(\s+)/);
+    const idx = [];
+    for(let i=0;i<words.length;i++){ if(/^[A-Za-zÇĞİÖŞÜçğıöşü]+$/.test(words[i])) idx.push(i); }
+    if(Math.random()<prob && idx.length){
+      const i = idx[Math.floor(Math.random()*Math.min(4, idx.length))];
+      const w = words[i];
+      if(/^[bcçdfgğhjklmnprsştvyzBCÇDFGĞHJKLMNPRSŞTVYZ]/.test(w)) words[i] = w[0]+'-'+w;
+    }
+    return words.join('');
+  }
+  function speak(text){
+    const out = naturalStutter(text);
+    if('speechSynthesis' in window){
+      const u = new SpeechSynthesisUtterance(out);
+      u.lang='tr-TR'; u.rate=1.12; u.pitch=1.03;
+      let t=null;
+      u.onstart=()=>{ mouth.classList.add('animate'); t=setInterval(()=> mouth.classList.toggle('animate'), 120); };
+      u.onend=()=>{ if(t) clearInterval(t); mouth.classList.remove('animate'); };
+      speechSynthesis.cancel(); speechSynthesis.speak(u);
+    }
+    b(out);
+  }
+
+  function progress(wordsCount){
+    state.words += wordsCount;
+    state.flowers = Math.min(10, Math.floor(state.words/5));
+    state.lights  = Math.min(10, Math.floor(state.words/10));
+    for(let i=0;i<10;i++){ const el=document.getElementById('fl'+i); if(el) el.classList.toggle('open', i<state.flowers); }
+    for(let i=0;i<10;i++){ const el=document.getElementById('ff'+i); if(el) el.classList.toggle('on', i<state.lights); }
+    save(); render();
+  }
+
+  document.getElementById('btnSay').addEventListener('click', ()=> speak("Merhaba, ben KekeDino! Mini ormanda buluşalım."));
+  document.getElementById('btnForest').addEventListener('click', ()=> { speak("Mini orman etkin! Konuşmalar çiçekleri açtırır."); progress(5); });
+  document.getElementById('btnReset').addEventListener('click', ()=> { localStorage.removeItem(KEY); location.reload(); });
+
+  document.getElementById('hunt').addEventListener('click', ()=> { b("Kelime Avı: krem, sabun, yumurta, losyon, parfüm de!"); progress(3); });
+  document.getElementById('egg').addEventListener('click', ()=> { b("Yumurta Sayma: bir‑iki‑üç... hadi devam!"); progress(4); });
+  document.getElementById('song').addEventListener('click', ()=> { speak("KekeDino, b‑ben geldim! Mavi kalbim gülümser!"); });
+
+  render();
+  b("Merhaba Ömer! iPhone ekranına eklemek için Paylaş → Ana Ekrana Ekle'yi kullan.");
+})();
+</script>
+</body>
+</html>
